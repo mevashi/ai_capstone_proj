@@ -1,0 +1,134 @@
+Project Proposal: Building Integrated AI
+Applications
+
+Explainable Financial Research Assistant
+
+Problem statement :
+Financial reports are not easy to understand and even harder to use as it can be challenging to
+vet out required information from the large amount of data. I plan to build a Q&A assistant that
+answers the questions on the topics using the financial data from SEC filings with evidence
+cited and confidence score.
+For example, the assistant will answer questions like this:
+Question
+What are Apple's biggest risks?
+Answer:
+Apple faces supply chain concentration and regulatory risks.
+Evidence:
+AAPL 10-K 2025
+Item 1A Risk Factors
+Paragraph 2345
+Confidence:
+93%
+
+Data:
+The financial research assistant will be trained on SEC EDGAR data for Nasdaq 100 companies
+for the last 5 years.
+For SEC EDGAR data, I plan to get the 10-K (annual reports) and 10-Q (Quarterly) to mainly
+focus on the company’s risk, MD&A, financial statements and performance data. The Q&A
+assistant will be able to answer any questions related to these topics.
+
+SEC EDGAR - The data is free, structured and can be obtained using APIs
+10-K reports are already organized. The product will only focus on following data from the 10-K
+reports:
+Item 1 - Business
+Item 1C - Cybersecurity
+Item 1A - Risk Factors
+Item 7 - MD&A
+Item 8 - Financial Statements
+
+Number of records Nasdaq 100 * 5 = 500
+500 * 5 sections * 10 questions per sections = 250K records + 500K Negative records =~ 750K
+records
+
+Example of a SEC 10-K report
+I plan to use manual question templates and LLM to generate question answer pairs for positive
+data and programmatically create negative data. I can create negative data using cross sections
+for same company, same sections but different company label and create some hard negatives
+with help of minLM and Vector DB.
+Process, Tools and Architecture:
+
+OFFLINE TRAINING PHASE
+
+────────────────────────────────────────────
+
+SEC EDGAR
+↓
+Download 10-K/10-Q filings
+↓
+Parse sections
+↓
+Chunk into paragraphs → → → →
+↓ ↓
+Generate synthetic questions
+(Qwen or other LLM + Programmatically through templates) all-MiniLM answer data
+embedding
+
+↓ ↓
+Generate negatives Vector DB (FAISS)
+(Programmatically by cross referencing across sections,
+years and companies)
+↓
+(question, paragraph, label)
+↓
+Fine-tune FinBERT
+↓
+Save trained model
+
+ONLINE INFERENCE PHASE
+
+─────────────────────────────────
+
+User Question
+↓
+all-MiniLM Question Embedding
+↓
+FAISS Search
+↓
+Top 50 Paragraphs
+↓
+FinBERT Reranking
+↓
+Top 5 Paragraphs
+↓
+(Stretch/Maybe) LLM Summary
+↓
+Answer + Evidence + Confidence
+
+Dataset split:
+Train 80%
+Test 10%
+Validation 10%
+Model Fine Tuning Parameters:
+Initial parameters:
+Learning Rate 2e-5
+Batch Size 16
+Epochs 3
+Max Length 512
+Optimizer Adam
+Weight Decay 0.01
+
+Evaluation For MiniLM + FAISS:
+Recall@50
+MRR
+
+Evaluation For FinBERT:
+
+Can the model distinguish between the relevant and irrelevant paragraphs?
+Accuracy
+Precision
+Recall
+F1
+ROC-AUC
+
+Evaluate End To End Retrieval:
+Did the system return the right answer?
+
+Hit@3 - Does top 3 answers contain correct evidence?
+Mean Average Precision
+
+Training On GCP:
+G2 instance with GPU
+Instance - g1-standard-8 or 12
+Deployment:
+Instance - e2-standard-4
+Deploy Dockerized UI and backend components.
